@@ -7,6 +7,7 @@ through its catalog, which pins a tagged commit of this repository.
 | Machine | Kind | What it shows |
 | --- | --- | --- |
 | [Splitter Player](deliverables/splitter/splitter_player) | Player | A player that allows the user to split the OP-XY keyboard into two zones that can be assigned different octave transpositions. Non-destructive, doesn't record, only maps keys to notes. <br><br><img src="deliverables/splitter/splitter_player/screenshots/splitter_player.svg" width="75%"> |
+| Splitter Aux | Aux | An Aux machine that allows the user to split the OP-XY keyboard into two zones that can be assigned different instrument tracks *and* octave transpositions. Can record mapped notes. <br><br>NOT IMPLEMENTED YET. Waiting for additional APIs to land in the SDK |
 
 ## Checks
 
