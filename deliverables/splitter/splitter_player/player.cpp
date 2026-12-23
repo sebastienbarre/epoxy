@@ -1,4 +1,5 @@
-#include <opxy/player.hpp>
+#include <opxy_generated/splitter_player/parameters.hpp>
+#include <opxy/player/Player.hpp>
 
 // Splitter player.
 //
@@ -64,13 +65,13 @@ const i32 kMaxOctaves = 4;
 const u32 kTranspositionsCount = kMaxOctaves - kMinOctaves + 1;
 
 // Index of the encoder for zone 1's transposition (the SDK numbers them from 0).
-const u32 kZone1TranspositionEncoder = 0;
+const u32 kZone1TranspositionEncoder = static_cast<unsigned>(params::Id::Zone1Transpose);
 
 // Index of the encoder for the split.
-const u32 kSplitPositionEncoder = 1;
+const u32 kSplitPositionEncoder = static_cast<unsigned>(params::Id::SplitPointPosition);
 
 // Index of the encoder for zone 2's transposition.
-const u32 kZone2TranspositionEncoder = 2;
+const u32 kZone2TranspositionEncoder = static_cast<unsigned>(params::Id::Zone2Transpose);
 
 // Converts an encoder's Q31 value into the number of the choice it selects.
 //   value  the encoder's value, 0 .. 0x7fffffff; a negative value counts as 0
