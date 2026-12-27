@@ -4,7 +4,7 @@ A chronological record of how the plan in [PLAN.md](PLAN.md) changed from the
 original specification. `PLAN.md` says what we are building now; this file says why
 it differs.
 
-**About the dates.** The work below happened on 2026-11-08, except the confirmations dated 2026-11-09. The repository's
+**About the dates.** The work below happened on 2026-11-08, except where an entry gives a later date. The repository's
 first commit (`44db806`, 18:02 local) holds the original specification, and the
 implementation commit (`f44ee3d`, 22:35 local) holds the first working player. The
 entries are in the order the topics came up. Where the clock time or the exact origin
@@ -271,3 +271,16 @@ is not evidenced, this file says so.
   keyboard is the same above and below. Snapping to the grid was also removed to better align with the second keyboard.
 - **Rationale.** It shows the pitches the player actually plays after transposition, at no cost in dots.
 - **Consequences.** Not yet checked on the device. A note outside the two octaves of the keyboard widens the row, so its keys narrow.
+
+## H-21 A zone can be muted
+
+- **Date:** 2026-12-27. Type: **explicit decision**. Not in the original specification.
+- **Original requirement.** Each zone has an octave transposition from -4 to +4.
+- **Discovery or constraint.** The owner asked for a `mute` value on encoders 1 and 3. An encoder saves a position, not a label, so going
+  from 9 to 10 choices changes how a saved position is read.
+- **Adjustment.** `mute` is the first choice, one step below -4. The owner chose this position over one between -1 and +0 (which would have
+  kept every saved setting) and one after +4. A note in a muted zone is taken and not played, and the caption reads `mute` for that zone.
+  The existing choice ids are unchanged, and `mute` was added to `savedOrder`.
+- **Rationale.** `mute` sits at the end of the range, and the default and positive transpositions keep their meaning.
+- **Consequences.** A project saved earlier keeps +0 to +4. A saved -1, -2 or -3 loads one octave lower, and a saved -4 loads as `mute`.
+  Not yet checked on the device.

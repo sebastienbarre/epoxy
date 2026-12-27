@@ -9,7 +9,8 @@ namespace {
 const u32 F3 = 53;  // the keyboard's lowest key at octave 0
 
 i32 choice(u32 index, u32 count) { return static_cast<i32>((static_cast<double>(index) + 0.5) / count * 2147483647.0); }
-i32 transpose(i32 octaves) { return choice(static_cast<u32>(octaves + 4), 9); }
+i32 transpose(i32 octaves) { return choice(static_cast<u32>(octaves + 5), 10); }
+const i32 MUTE = choice(0, 10);
 i32 split(u32 key) { return choice(key - 2, 23); }
 
 struct Rig {
@@ -27,6 +28,10 @@ struct Rig {
 void defaults() {
     Rig r;
     for (u32 key = 1; key <= 24; ++key) { r.on(F3 + key - 1); r.one(F3 + key - 1); }
+    // The encoder word of definition.json's 0.5 default still selects +0.
+    r.controls.value[0] = r.controls.value[2] = 0x40000000;
+    r.on(F3); r.one(F3);
+    r.on(F3 + 12); r.one(F3 + 12);
 }
 
 void zones_at_every_split() {
@@ -161,6 +166,29 @@ void range_caption() {
     require(ranges(r) == "F8..E9 | -");
 }
 
+void muted_zones() {
+    for (u32 zone = 0; zone < 2; ++zone) {
+        Rig r;
+        r.controls.value[zone == 0 ? 0 : 2] = MUTE;
+        for (u32 key = 1; key <= 24; ++key) {
+            r.on(F3 + key - 1);
+            if ((key >= 13) == (zone == 1)) require(r.plan.count == 0);
+            else r.one(F3 + key - 1);
+        }
+        require(!r.off(F3));
+    }
+    Rig r;
+    r.controls.value[0] = r.controls.value[2] = MUTE;
+    r.on(F3 - 5); require(r.plan.count == 0);   // sequenced notes beyond the keyboard too
+    r.on(F3 + 40); require(r.plan.count == 0);
+    Display shown = {};
+    splitter_player::display(r.state, r.controls, shown);
+    require(std::string(shown.values[0]) == "mute" && std::string(shown.values[2]) == "mute");
+    require(std::string(shown.text) == "mute | mute");
+    r.controls.value[2] = transpose(0);
+    require(ranges(r) == "mute | F4..E5");
+}
+
 void controls_extremes() {
     Rig r;
     r.controls.value[1] = 0;
@@ -183,6 +211,7 @@ int main() {
     note_lifecycle();
     display_page();
     range_caption();
+    muted_zones();
     controls_extremes();
     std::puts("ok");
 }

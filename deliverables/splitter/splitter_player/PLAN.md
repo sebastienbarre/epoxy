@@ -88,9 +88,10 @@ choice 13. The split is stored as that choice, not as player state.
 
 ## 5. Zone transposition
 
-**Requirement.** Each zone has an octave transposition from -4 to +4, default 0.
-Encoder 1 sets zone 1's and encoder 3 sets zone 2's. They are independent, and the
-keyboard octave buttons never change them.
+**Requirement.** Each zone has an octave transposition from -4 to +4, default 0, or
+is muted. Encoder 1 sets zone 1's and encoder 3 sets zone 2's. They are independent,
+and the keyboard octave buttons never change them. A note that falls in a muted zone,
+live or sequenced, is not played (H-21).
 
 The final pitch is `originalPitch + 12 * globalOctave + 12 * zoneOctaves`.
 
@@ -101,8 +102,8 @@ so the player computes `note + 12 * zoneOctaves`.
 played. It is never clamped or wrapped, which follows the `chords` player's
 documented convention. This is confirmed as intended.
 
-**Implementation.** Encoders 1 and 3 are 9-choice enums labelled `-4` to `+4`,
-default `+0`.
+**Implementation.** Encoders 1 and 3 are 10-choice enums labelled `mute`, then `-4`
+to `+4`, default `+0`.
 
 ## 6. User interface
 
@@ -123,9 +124,9 @@ a caption line, and the header strings.
 
 | Encoder | Parameter id | Caption | Values |
 | --- | --- | --- | --- |
-| 1 | `zone1_transpose` | `transp1` | `-4` to `+4` |
+| 1 | `zone1_transpose` | `transp1` | `mute`, `-4` to `+4` |
 | 2 | `split_point_position` | `pos` | the number of `splitAtKey`, `2` to `24` |
-| 3 | `zone2_transpose` | `transp2` | `-4` to `+4` |
+| 3 | `zone2_transpose` | `transp2` | `mute`, `-4` to `+4` |
 | 4 | `unused` | none | none |
 
 **Requirement.** The three active parameters are primary controls, available without
@@ -159,7 +160,8 @@ from the player.
 4. The key pads as filled discs, then the key outlines, over the overlays.
 5. The SDK's output keyboard along the bottom (H-20): 128 keys and 128 activity
    dots, which the SDK lays out and lights for the notes the player sounds.
-6. The caption line the SDK requires, left empty.
+6. The caption line the SDK requires, which shows the notes each zone plays, or
+   `mute` for a muted zone.
 
 Strokes are #000000, 1 px wide. Pads are circles of radius 10, and key corners are
 square. The design file is the source of the key geometry and is not changed.
@@ -180,7 +182,7 @@ holding Shift changes nothing (H-17).
 ## 7. State and parameter model
 
 **Requirement.** The logical state is `splitAtKey` (2 to 24, default 13),
-`zone1Transpose` and `zone2Transpose` (-4 to +4, default 0). New player instances
+`zone1Transpose` and `zone2Transpose` (mute, or -4 to +4, default 0). New player instances
 start at those defaults, and the settings persist with the project.
 
 **SDK constraint (H-06).** Player state is zeroed, holds no settings, and is not
@@ -211,8 +213,8 @@ stock player does the release.
 **SDK constraint.** A note callback cannot tell a live key from a sequenced note.
 
 **Implementation.** `press` builds a one-tone plan: pitch `note + 12 * zoneOctaves`,
-original velocity, delay 0. It returns `true` with an empty plan when the result is
-outside 0 to 127.
+original velocity, delay 0. It returns `true` with an empty plan when the zone is
+muted or the result is outside 0 to 127.
 
 ## 9. Implementation details
 
@@ -232,7 +234,7 @@ no `style` attribute. Numbers have at most four decimals. All 24 dots and a capt
 text node must be present.
 
 **Tests.** `tests/gestures.cpp` covers: zone assignment at all 23 splits, pitch
-maths with the zone transposition, the keyboard octave moving pitch but not the
+maths with the zone transposition, muted zones, the keyboard octave moving pitch but not the
 split, sequenced notes (a different keyboard octave, and keys beyond the keyboard),
 pitch limits, note release after a setting changes, and the display strings and lit
 overlay. Run:
@@ -278,6 +280,8 @@ the OP-XY; **open** = not yet verified.
 ### Transposition
 
 - [x] Zone transpositions are independent, default 0, -4 to +4. Host.
+- [x] A muted zone plays nothing, and the other zone is unaffected. Host.
+- [ ] `mute` works and reads correctly on the device. Open.
 - [x] Final pitch is the note plus the zone's octaves; keyboard octave handled as in section 5. Host.
 - [x] Encoders 1 and 3 set the zone transpositions. Device (confirmed working).
 

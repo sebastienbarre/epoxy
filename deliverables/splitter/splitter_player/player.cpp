@@ -10,10 +10,12 @@
 // first key of zone 2, from 2 to 24.
 //
 // Encoders:
-//   1  zone 1 transposition, -4 .. +4 octaves for example
+//   1  zone 1 transposition: mute, or -4 .. +4 octaves for example
 //   2  split point position: the number of the first key of zone 2, 2 .. 24
-//   3  zone 2 transposition, -4 .. +4 octaves for example
+//   3  zone 2 transposition: mute, or -4 .. +4 octaves for example
 //   4  unused
+//
+// A note that falls in a muted zone is taken and not played.
 //
 // A key is identified by its position, the note minus the keyboard's lowest
 // key (`Controls::lowest_key`). Because `lowest_key` follows the track's
@@ -61,8 +63,11 @@ const i32 kMinOctaves = -4;
 // Largest transposition in octaves. Do make sure to keep in sync w/ enums in definition.json
 const i32 kMaxOctaves = 4;
 
-// Number of choices of a transposition encoder: kMinOctaves .. kMaxOctaves octaves (say, -4 .. +4).
-const u32 kTranspositionsCount = kMaxOctaves - kMinOctaves + 1;
+// Choice of a transposition encoder that mutes its zone. The octaves follow it.
+const u32 kMuteChoice = 0;
+
+// Number of choices of a transposition encoder: mute, then kMinOctaves .. kMaxOctaves octaves (say, -4 .. +4).
+const u32 kTranspositionsCount = kMaxOctaves - kMinOctaves + 2;
 
 // Index of the encoder for zone 1's transposition (the SDK numbers them from 0).
 const u32 kZone1TranspositionEncoder = static_cast<unsigned>(params::Id::Zone1Transpose);
@@ -84,13 +89,22 @@ u32 steps(i32 value, u32 count) {
     return step < count ? step : count - 1;
 }
 
-// Reads a zone's transposition from its encoder.
+// Reads a zone's choice from its transposition encoder.
 //   controls  the player's four encoders
 //   zone      0 for zone 1, 1 for zone 2
-// Returns the transposition in octaves, kMinOctaves .. kMaxOctaves.
-i32 octaves(const Controls& controls, u32 zone) {
+// Returns the choice, 0 .. kTranspositionsCount - 1.
+u32 transposition(const Controls& controls, u32 zone) {
     const u32 encoder = zone == 0 ? kZone1TranspositionEncoder : kZone2TranspositionEncoder;
-    return static_cast<i32>(steps(controls.value[encoder], kTranspositionsCount)) + kMinOctaves;
+    return steps(controls.value[encoder], kTranspositionsCount);
+}
+
+// Tells whether a zone is muted; the arguments are those of transposition().
+bool muted(const Controls& controls, u32 zone) { return transposition(controls, zone) == kMuteChoice; }
+
+// Reads the transposition of a zone that is not muted; the arguments are those of transposition().
+// Returns it in octaves, kMinOctaves .. kMaxOctaves.
+i32 octaves(const Controls& controls, u32 zone) {
+    return static_cast<i32>(transposition(controls, zone) - (kMuteChoice + 1)) + kMinOctaves;
 }
 
 // Reads the split from its encoder.
@@ -137,8 +151,13 @@ void append_note(char* out, u32& length, u32 size, u32 note) {
 //   out, length, size  as for the text overload
 //   controls           the player's four encoders and the keyboard's lowest key
 //   zone               0 for zone 1, 1 for zone 2
-// Appends "-" when the whole zone falls outside MIDI 0 .. 127, so it is silent.
+// Appends "mute" for a muted zone, and "-" when the whole zone falls outside
+// MIDI 0 .. 127, so it is silent.
 void append_range(char* out, u32& length, u32 size, const Controls& controls, u32 zone) {
+    if (muted(controls, zone)) {
+        append(out, length, size, "mute");
+        return;
+    }
     const i32 split = static_cast<i32>(split_key(controls));
     const i32 lowest = static_cast<i32>(controls.lowest_key);
     const i32 first = zone == 0 ? lowest : lowest + split - 1;
@@ -163,15 +182,16 @@ void append_range(char* out, u32& length, u32 size, const Controls& controls, u3
 //   velocity  its velocity, 0..127
 //   plan      receives the tone to play; its count is 0 when nothing sounds
 // Returns true: the player always takes the note, so the instrument never
-// plays it unchanged. A note whose transposition leaves MIDI 0..127 is taken
-// and left silent.
+// plays it unchanged. A note in a muted zone, or whose transposition leaves
+// MIDI 0..127, is taken and left silent.
 bool press(State&, const Controls& controls, u32 note, u32 velocity, Plan& plan) {
     plan.count = 0;
     if (note > 127 || velocity > 127) return true;
     const i32 position = static_cast<i32>(note) - static_cast<i32>(controls.lowest_key);
     // Position 0 is key 1, so key `split` is at position split - 1.
-    const bool upper = position >= static_cast<i32>(split_key(controls)) - 1;
-    const i32 pitch = static_cast<i32>(note) + 12 * octaves(controls, upper ? 1 : 0);
+    const u32 zone = position >= static_cast<i32>(split_key(controls)) - 1 ? 1 : 0;
+    if (muted(controls, zone)) return true;
+    const i32 pitch = static_cast<i32>(note) + 12 * octaves(controls, zone);
     if (pitch < 0 || pitch > 127) return true;
     plan.count = 1;
     plan.tones[0].pitch = static_cast<u8>(pitch);
@@ -193,8 +213,8 @@ bool release(State&, u32) { return false; }
 //   display   receives the page
 // `display.lit` has one bit set: dot k is the zone 1 overlay for a split at
 // key k + 2 (keys 1 .. k + 1), drawn over the zone 2 keyboard. The values are
-// the two transpositions, such as "+0", and the split's key number. The text is
-// the notes each zone plays, after transposition and clamped to MIDI 0 .. 127.
+// the two transpositions, such as "+0" or "mute", and the split's key number. The
+// text is the notes each zone plays, after transposition and clamped to MIDI 0 .. 127.
 void display(const State&, const Controls& controls, Display& display) {
     // zone 1 overlay
     const u32 key = split_key(controls);
@@ -203,9 +223,13 @@ void display(const State&, const Controls& controls, Display& display) {
     // zone 1 and zone 2 transposition values
     for (u32 zone = 0; zone < 2; ++zone) {
         char* out = display.values[zone == 0 ? kZone1TranspositionEncoder : kZone2TranspositionEncoder];
-        const i32 n = octaves(controls, zone);
         u32 length = 0;
         out[0] = 0;
+        if (muted(controls, zone)) {
+            append(out, length, sizeof(display.values[0]), "mute");
+            continue;
+        }
+        const i32 n = octaves(controls, zone);
         append(out, length, sizeof(display.values[0]), n < 0 ? "-" : "+");
         append(out, length, sizeof(display.values[0]), static_cast<u32>(n < 0 ? -n : n));
     }

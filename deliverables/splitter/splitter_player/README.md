@@ -27,13 +27,17 @@ is F4 to E5. The split can sit between any two keys, white or black.
 
 | Encoder | Caption | Control | Range | Default |
 | --- | --- | --- | --- | --- |
-| 1 | transp1 | Zone 1 transposition, in octaves | -4 to +4 | +0 |
+| 1 | transp1 | Zone 1 transposition, in octaves | mute, -4 to +4 | +0 |
 | 2 | pos | Split point: the number of the first key of zone 2 | 2 to 24 | 13 |
-| 3 | transp2 | Zone 2 transposition, in octaves | -4 to +4 | +0 |
+| 3 | transp2 | Zone 2 transposition, in octaves | mute, -4 to +4 | +0 |
 | 4 | | Not used; shows nothing | | |
 
 All three controls work directly, and Shift does not change their meaning. Each
 encoder moves one step per click.
+
+Turn encoder 1 or 3 one step below -4 to select `mute`. Notes in a muted zone are
+not played, and the caption under the keyboard reads `mute` for that zone. A note
+already held when you mute its zone still stops when you release the key.
 
 The screen shows the keyboard, with the zone 1 keys darker and the zone 2 keys
 lighter. The picture follows the split as you turn encoder 2 and stays on the same
@@ -71,6 +75,9 @@ than it was recorded at, some notes may fall in the other zone.
 The three settings are saved with the project, like other player controls. A new
 player starts at the defaults above.
 
+A project saved before `mute` was added keeps transpositions from +0 to +4. A saved
+-1, -2 or -3 loads one octave lower, and a saved -4 loads as `mute`.
+
 ## Limitations
 
 - The split can be set only with encoder 2. Setting it by pressing a key needs
@@ -98,7 +105,7 @@ keeps its type number. Stock firmware loads a player it does not recognize as
 Arpeggio.
 
 [tests/gestures.cpp](tests/gestures.cpp) covers the zones at all 23 split positions,
-the transposition maths, the keyboard octave, sequenced notes, the pitch limits,
+the transposition maths, muted zones, the keyboard octave, sequenced notes, the pitch limits,
 releasing notes after a setting changes, and the strings and overlay on the screen.
 
 ## Files

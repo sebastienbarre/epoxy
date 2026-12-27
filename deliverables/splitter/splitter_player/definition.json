@@ -11,6 +11,10 @@
         "kind": "enum",
         "labels": [
           {
+            "id": "mute",
+            "label": "mute"
+          },
+          {
             "id": "choice0",
             "label": "-4"
           },
@@ -165,6 +169,10 @@
         "kind": "enum",
         "labels": [
           {
+            "id": "mute",
+            "label": "mute"
+          },
+          {
             "id": "choice0",
             "label": "-4"
           },
@@ -229,6 +237,7 @@
         "zone1_transpose",
         false,
         [
+          "mute",
           "choice0",
           "choice1",
           "choice2",
@@ -273,6 +282,7 @@
         "zone2_transpose",
         false,
         [
+          "mute",
           "choice0",
           "choice1",
           "choice2",
