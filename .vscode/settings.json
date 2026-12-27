@@ -1,0 +1,13 @@
+{
+  "clangd.fallbackFlags": [
+    "-std=c++17",
+    "-ffreestanding",
+    "-fno-exceptions",
+    "-fno-rtti",
+    "-Wall",
+    "-I${workspaceFolder}/../../open-xy/sdk/include",
+    "-I${workspaceFolder}/../../open-xy/sdk/platform/blackfin/freestanding",
+    "-I${workspaceFolder}/../../open-xy/sdk/platform/opxy-1.2.1",
+    "-I${workspaceFolder}/../../firmware/preview/001"
+  ]
+}
